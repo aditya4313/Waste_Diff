@@ -78,6 +78,22 @@ def get_waste_mask(model, image_path, threshold=0.35):
     return waste_mask
 
 
+def apply_mask_on_image(image_path, mask):
+    image_bgr = cv2.imread(image_path)
+    if image_bgr is None:
+        raise ValueError(f"Could not read image: {image_path}")
+
+    if image_bgr.shape[:2] != mask.shape:
+        mask = cv2.resize(
+            mask,
+            (image_bgr.shape[1], image_bgr.shape[0]),
+            interpolation=cv2.INTER_NEAREST,
+        )
+
+    mask_255 = (mask.astype(np.uint8)) * 255
+    return cv2.bitwise_and(image_bgr, image_bgr, mask=mask_255)
+
+
 # -------------------------------
 # MAIN
 # -------------------------------
@@ -106,6 +122,9 @@ if __name__ == "__main__":
         print("No mask detected in one of the images", flush=True)
         raise SystemExit(1)
 
+    overlay1 = apply_mask_on_image(IMG1, mask1)
+    overlay2 = apply_mask_on_image(IMG2, mask2)
+
     # resize (important)
     mask2 = cv2.resize(
         mask2,
@@ -124,4 +143,10 @@ if __name__ == "__main__":
     cv2.imwrite(os.path.join(out_dir, "mask1.png"), mask1 * 255)
     cv2.imwrite(os.path.join(out_dir, "mask2.png"), mask2 * 255)
     cv2.imwrite(os.path.join(out_dir, "change.png"), change * 255)
-    print(f"Saved: {out_dir}/mask1.png, {out_dir}/mask2.png, {out_dir}/change.png", flush=True)
+    cv2.imwrite(os.path.join(out_dir, "overlay1.png"), overlay1)
+    cv2.imwrite(os.path.join(out_dir, "overlay2.png"), overlay2)
+    print(
+        f"Saved: {out_dir}/mask1.png, {out_dir}/mask2.png, {out_dir}/change.png, "
+        f"{out_dir}/overlay1.png, {out_dir}/overlay2.png",
+        flush=True,
+    )
